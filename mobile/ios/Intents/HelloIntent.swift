@@ -1,13 +1,11 @@
-// Optional native AppIntents stub. It calls the Rust core directly through the
-// generated DemoFFI Swift bindings (built into DemoFFI.xcframework by
-// scripts/build-ios-ffi.sh), without going through Compose.
-//
-// Not included in the default XcodeGen target so the base app builds without
-// AppIntents/XcodeGen extra configuration. Add this file and
-// build/ios/bindings/DemoFFI.swift to a target to enable it.
+// Native App Intents extension. It calls the Rust core directly through the
+// generated DemoFFI.swift bindings compiled into this target and linked against
+// DemoFFI.xcframework, without going through Compose.
 
 import AppIntents
-import DemoFFI
+
+@main
+struct DemoIntentsExtension: AppIntentsExtension {}
 
 struct HelloIntent: AppIntent {
     static let title: LocalizedStringResource = "Greet from Rust"
@@ -16,5 +14,19 @@ struct HelloIntent: AppIntent {
     func perform() async throws -> some IntentResult & ProvidesDialog {
         let result = try greeting(name: "World")
         return .result(dialog: "\(result.message) Count: \(result.count)")
+    }
+}
+
+struct DemoShortcuts: AppShortcutsProvider {
+    static var appShortcuts: [AppShortcut] {
+        AppShortcut(
+            intent: HelloIntent(),
+            phrases: [
+                "Greet me in \(.applicationName)",
+                "Say hello with \(.applicationName)",
+            ],
+            shortTitle: "Greet from Rust",
+            systemImageName: "hand.wave"
+        )
     }
 }

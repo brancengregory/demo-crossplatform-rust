@@ -1,12 +1,4 @@
-// Optional native watchOS stub. It calls the Rust core directly through the
-// generated DemoFFI Swift bindings, without going through Compose.
-//
-// Building this target on macOS requires adding the watchOS Rust targets
-// (for example aarch64-apple-watchos, arm64_32-apple-watchos and
-// aarch64-apple-watchos-sim) and a watchOS slice in DemoFFI.xcframework.
-// It is intentionally excluded from mobile/ios/project.yml by default.
-
-import DemoFFI
+import Foundation
 import SwiftUI
 
 @main
@@ -18,21 +10,48 @@ struct DemoWatchApp: App {
     }
 }
 
+/// First-class watchOS shell that calls the Rust core directly through the
+/// UniFFI-generated `DemoFFI.swift` bindings compiled into this target, without
+/// going through Compose.
 private struct WatchRoot: View {
-    @State private var message = "Hello, Watch!"
+    @State private var greetingMessage = "Loading..."
+    @State private var count: UInt32 = 0
+    @State private var failure: String?
 
     var body: some View {
-        VStack(spacing: 8) {
-            Text(message)
-                .font(.headline)
-            Button("Greet") {
-                do {
-                    message = try greeting(name: "Watch").message
-                } catch {
-                    message = "Rust core unavailable"
+        ScrollView {
+            VStack(spacing: 8) {
+                Text(greetingMessage)
+                    .font(.headline)
+                    .multilineTextAlignment(.center)
+                Text("Count: \(count)")
+                    .font(.body)
+                    .foregroundStyle(.secondary)
+                Button("Increment") {
+                    count = increment()
+                }
+                .buttonStyle(.borderedProminent)
+                if let failure = failure {
+                    Text(failure)
+                        .font(.footnote)
+                        .foregroundStyle(.red)
+                        .multilineTextAlignment(.center)
                 }
             }
+            .padding(.horizontal, 8)
         }
-        .padding()
+        .task {
+            loadGreeting()
+        }
+    }
+
+    private func loadGreeting() {
+        do {
+            let result = try greeting(name: "Watch")
+            greetingMessage = result.message
+            count = result.count
+        } catch {
+            failure = error.localizedDescription
+        }
     }
 }
