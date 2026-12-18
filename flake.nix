@@ -26,14 +26,16 @@
       "x86_64-linux-android"
       "aarch64-apple-ios"
       "aarch64-apple-ios-sim"
+      # Rust ships prebuilt std for arm64 watchOS devices (Series 9+/Ultra)
+      # and the arm64 simulator; arm64_32 remains a build-std-only target.
+      "aarch64-apple-watchos"
+      "aarch64-apple-watchos-sim"
     ];
 
     perSystem = nixpkgs.lib.genAttrs systems (
       system: let
         pkgs = import nixpkgs {
           inherit system;
-          # The Android SDK/NDK/system image carry Google's unfree licences.
-          # Allow only the SDK bundle, not unfree packages in general.
           # The Android SDK/NDK/system image carry Google's unfree licences and
           # require accepting the SDK license when this project is evaluated.
           config = {
@@ -159,12 +161,21 @@
 
             # rustup syncs against static.rust-lang.org on every invocation, so
             # only run the install once per project-local RUSTUP_HOME.
-            if [ ! -f "$RUSTUP_HOME/.demo-mobile-ready" ]; then
+            # Bump the marker name when the target list changes so existing
+            # project-local toolchains pick up the new watchOS targets.
+            if [ ! -f "$RUSTUP_HOME/.demo-mobile-ready-v2" ]; then
               rustup toolchain install stable --profile minimal \
                 --component clippy --component rustfmt --component rust-analyzer \
                 ${lib.concatMapStringsSep " " (target: "--target ${target}") mobileRustTargets}
-              touch "$RUSTUP_HOME/.demo-mobile-ready"
+              touch "$RUSTUP_HOME/.demo-mobile-ready-v2"
             fi
+
+            ${lib.optionalString isDarwin ''
+              # nixpkgs' apple-sdk setup hook points DEVELOPER_DIR and SDKROOT at
+              # the Nix macOS-only SDK. Xcode's xcodebuild/xcrun need the real
+              # developer dir to find the iOS/watchOS SDKs, so drop them here.
+              unset DEVELOPER_DIR SDKROOT
+            ''}
           '';
         };
 
