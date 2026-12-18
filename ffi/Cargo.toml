@@ -1,0 +1,27 @@
+[package]
+name = "ffi"
+description = "UniFFI boundary for the demo core (Kotlin Multiplatform and Swift bindings)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+name = "demo_ffi"
+crate-type = ["cdylib", "staticlib", "rlib"]
+
+[[bin]]
+name = "uniffi-bindgen"
+path = "uniffi-bindgen.rs"
+required-features = ["cli"]
+
+[features]
+cli = ["uniffi/cli"]
+
+[dependencies]
+demo-core = { package = "core", path = "../core" }
+uniffi = { workspace = true }
+
+[lints]
+workspace = true
